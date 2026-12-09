@@ -13,7 +13,7 @@ def node(**kw):
         "memory_pressure": "normal",
         "swap_written_today_gb": 1.0,
         "age_min": 1,
-        "session": None,
+        "activity": "Idle",
     }
     base.update(kw)
     return base
@@ -60,14 +60,26 @@ class NodeTests(unittest.TestCase):
         self.assertEqual(n["level"], assess.WARNING)  # no report at all is stale
         self.assertIn("no report", n["summary"])
 
-    def test_session_text(self):
-        n = assess.assess_node(node(session={"repo": "sample-api", "branch": "main"}), 0)
-        self.assertEqual(n["session"], "Running in sample-api on main")
+    def test_system_activity_and_disk_size(self):
+        n = assess.assess_node(
+            node(os="Debian 12", cpu_cores=8, ram_gb=32, disk_total_gb=500, activity="Building inventory-api (main)"), 0
+        )
+        self.assertEqual(n["system"], "Debian 12 · 8 cores · 32 GB RAM")
+        self.assertEqual(n["activity"], "Building inventory-api (main)")
+        self.assertEqual(n["disk"], "50% free (250 GB of 500 GB)")
+        self.assertEqual(assess.disk_text(13.5, 1000), "13.5% free (135 GB of 1 TB), below the 15% floor")
+
+    def test_age_text(self):
+        self.assertEqual(assess.age_text(7), "7 min ago")
+        self.assertEqual(assess.age_text(95), "1 h 35 min ago")
+        self.assertEqual(assess.age_text(180), "3 h ago")
+        self.assertEqual(assess.age_text(3 * 1440), "3 days ago")
+        self.assertEqual(assess.age_text(None), "Never")
 
 
 class JobTests(unittest.TestCase):
     def job(self, **kw):
-        base = {"name": "j", "interval_min": 60, "last_run_age_min": 10, "error": None, "token_expires_days": None}
+        base = {"name": "j", "interval_min": 60, "last_run_age_min": 10, "error": None, "expires_days": None}
         base.update(kw)
         return assess.assess_job(base, 0)
 
@@ -76,8 +88,13 @@ class JobTests(unittest.TestCase):
         self.assertEqual(self.job(last_run_age_min=121)["state"], "late")
         self.assertEqual(self.job(last_run_age_min=120)["state"], "on_time")
         self.assertEqual(self.job(error="bad")["state"], "failed")
-        self.assertEqual(self.job(token_expires_days=13)["state"], "token_expires_soon")
-        self.assertEqual(self.job(token_expires_days=14)["state"], "on_time")
+        self.assertEqual(self.job(expires_days=13)["state"], "expires_soon")
+        self.assertEqual(self.job(expires_days=14)["state"], "on_time")
+        self.assertEqual(
+            self.job(expires_days=9, expires_what="TLS certificate")["text"], "TLS certificate expires in 9 days"
+        )
+        self.assertIn("runs hourly", self.job()["text"])
+        self.assertIn("runs daily", self.job(interval_min=1440)["text"])
         self.assertEqual(self.job(interval_min=None)["state"], "interval_unknown")
 
     def test_failed_beats_late(self):

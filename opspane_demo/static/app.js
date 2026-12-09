@@ -70,12 +70,15 @@ function renderNodes() {
     grid.append(el("article", { class: `frame ${frameLevel}`, tabindex: "0", "aria-label": `${n.name}, ${LEVEL_WORD[n.level]}` },
       el("div", { class: "card-head" }, el("h3", {}, n.name), badge(n.level)),
       el("p", { class: "muted" }, `${n.role} · ${n.address}`),
+      n.system ? el("p", { class: "muted" }, n.system) : null,
       el("dl", {},
         el("dt", {}, "Disk"), el("dd", {}, n.disk),
+        el("dt", {}, "CPU"), el("dd", {}, n.cpu),
+        el("dt", {}, "Memory"), el("dd", {}, `${n.memory} pressure`),
         el("dt", {}, "Swap today"), el("dd", {}, n.swap),
-        el("dt", {}, "Memory"), el("dd", {}, n.memory),
-        el("dt", {}, "Last report"), el("dd", {}, n.age_min === null ? "Never" : `${n.age_min} min ago`),
-        el("dt", {}, "Session"), el("dd", {}, n.session)),
+        el("dt", {}, "Uptime"), el("dd", {}, n.uptime),
+        el("dt", {}, "Last report"), el("dd", {}, n.last_report),
+        el("dt", {}, "Activity"), el("dd", {}, n.activity)),
       n.level === "ok" ? null : el("p", { class: "summary" }, n.summary)));
   }
   return grid;
@@ -83,7 +86,10 @@ function renderNodes() {
 
 function renderJobs() {
   const list = el("ul", { class: "plain rows" });
-  for (const j of data.jobs) list.append(el("li", {}, badge(j.level), " ", el("strong", {}, j.name), " — ", j.text));
+  for (const j of data.jobs) {
+    list.append(el("li", {}, badge(j.level), " ", el("strong", {}, j.name),
+      j.host ? el("span", { class: "muted" }, ` on ${j.host}`) : null, " — ", j.text));
+  }
   return el("div", { class: "frame" }, list);
 }
 
@@ -93,7 +99,7 @@ function renderPRs() {
     const rows = el("ul", { class: "plain rows" });
     for (const pr of r.prs) {
       rows.append(el("li", {}, el("strong", {}, `#${pr.number}`), " ", pr.title, " ",
-        el("span", { class: `pill ${pr.state}` }, pr.state_text), " ", el("span", { class: "muted" }, `${pr.age_hours} h`)));
+        el("span", { class: `pill ${pr.state}` }, pr.state_text), " ", el("span", { class: "muted" }, `updated ${pr.age_text}`)));
     }
     const frameLevel = r.ci_level === "critical" ? "critical" : "";
     wrap.append(el("section", { class: `frame ${frameLevel}` },

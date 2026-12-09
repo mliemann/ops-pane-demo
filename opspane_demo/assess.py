@@ -6,8 +6,8 @@ The rules are deliberately plain so a reader can check any card by hand:
 * Swap written today: over 100 GB is critical, 50 GB or more is a warning.
 * Memory pressure: taken as reported (normal, warning, critical); missing is "not reported".
 * A node is stale after 30 minutes without a report (its own age plus the file's age). Stale is never "ok".
-* A job is failed if its feed had an error, late past twice its interval, and flagged when a credential expires
-  within 14 days.
+* A job is failed if its last run failed, late past twice its interval, and flagged when what it maintains (a
+  certificate, say) expires within 14 days.
 * Data older than 2 hours is not counted at all: the overview says "stale, not counted" instead of a number.
 """
 
@@ -42,14 +42,32 @@ def disk_level(pct: float | None) -> str:
     return CRITICAL if pct < DISK_PAUSE else WARNING if pct < DISK_FLOOR else OK
 
 
-def disk_text(pct: float | None) -> str:
+def disk_text(pct: float | None, total_gb: float | None = None) -> str:
     if pct is None:
         return "Not reported"
+    size = ""
+    if total_gb:
+        free = total_gb * pct / 100
+        size = f" ({_gb(free)} of {_gb(total_gb)})"
     if pct < DISK_PAUSE:
-        return f"{pct:g}% free, under {DISK_PAUSE:g}%: pause heavy work"
+        return f"{pct:g}% free{size}, under {DISK_PAUSE:g}%: pause heavy work"
     if pct < DISK_FLOOR:
-        return f"{pct:g}% free, below the {DISK_FLOOR:g}% floor"
-    return f"{pct:g}% free"
+        return f"{pct:g}% free{size}, below the {DISK_FLOOR:g}% floor"
+    return f"{pct:g}% free{size}"
+
+
+def _gb(value: float) -> str:
+    return f"{value / 1000:.1f} TB".replace(".0 TB", " TB") if value >= 1000 else f"{value:.0f} GB"
+
+
+def age_text(minutes: int | None) -> str:
+    if minutes is None:
+        return "Never"
+    if minutes < 60:
+        return f"{minutes} min ago"
+    if minutes < 48 * 60:
+        return f"{minutes // 60} h {minutes % 60} min ago" if minutes % 60 else f"{minutes // 60} h ago"
+    return f"{minutes // 1440} days ago"
 
 
 def swap_level(gb: float | None) -> str:
@@ -86,18 +104,16 @@ def assess_node(node: dict, file_age: int) -> dict:
         level = worst(level, WARNING)
     issues = []
     if levels["disk"] in (WARNING, CRITICAL):
-        issues.append("disk " + disk_text(node.get("disk_free_pct")))
+        issues.append("disk " + disk_text(node.get("disk_free_pct"), node.get("disk_total_gb")))
     if levels["swap"] in (WARNING, CRITICAL):
         issues.append("swap " + swap_text(node.get("swap_written_today_gb")))
     if levels["memory"] in (WARNING, CRITICAL):
         issues.append(f"memory pressure {node.get('memory_pressure')}")
     if stale:
         issues.append("no report" if total_age is None else f"no report for {total_age} min")
-    session = node.get("session")
-    if session and session.get("repo"):
-        session_text = f"Running in {session['repo']}" + (f" on {session['branch']}" if session.get("branch") else "")
-    else:
-        session_text = "No session running"
+    system = ""
+    if node.get("os"):
+        system = f"{node['os']} \u00b7 {node.get('cpu_cores', '?')} cores \u00b7 {node.get('ram_gb', '?')} GB RAM"
     return {
         "name": node["name"],
         "role": node.get("role", ""),
@@ -106,11 +122,15 @@ def assess_node(node: dict, file_age: int) -> dict:
         "levels": levels,
         "stale": stale,
         "age_min": total_age,
-        "disk": disk_text(node.get("disk_free_pct")),
+        "system": system,
+        "cpu": "Not reported" if node.get("cpu_pct") is None else f"{node['cpu_pct']}%",
+        "uptime": "Not reported" if node.get("uptime_days") is None else f"{node['uptime_days']} days",
+        "last_report": age_text(total_age),
+        "disk": disk_text(node.get("disk_free_pct"), node.get("disk_total_gb")),
         "disk_free_pct": node.get("disk_free_pct"),
         "swap": swap_text(node.get("swap_written_today_gb")),
         "memory": (node.get("memory_pressure") or "not reported").capitalize(),
-        "session": session_text,
+        "activity": node.get("activity") or "Not reported",
         "summary": "Healthy" if level == OK else "Needs a look: " + "; ".join(issues),
     }
 
@@ -118,18 +138,37 @@ def assess_node(node: dict, file_age: int) -> dict:
 def assess_job(job: dict, file_age: int) -> dict:
     age = job["last_run_age_min"] + file_age
     interval = job.get("interval_min")
-    expires = job.get("token_expires_days")
+    expires = job.get("expires_days")
+    what = job.get("expires_what") or "Credential"
+    every = _every(interval)
     if job.get("error"):
         level, state, text = CRITICAL, "failed", f"Failed: {job['error']}"
     elif interval and age > 2 * interval:
-        level, state, text = WARNING, "late", f"Late: last ran {age} min ago, every {interval} min"
+        level, state, text = WARNING, "late", f"Late: last ran {age_text(age)}, runs {every}"
     elif expires is not None and expires < TOKEN_WARN_DAYS:
-        level, state, text = WARNING, "token_expires_soon", f"Credential expires in {expires} days"
+        level, state, text = WARNING, "expires_soon", f"{what} expires in {expires} days"
     elif interval is None:
-        level, state, text = UNKNOWN, "interval_unknown", f"Last ran {age} min ago, interval not known"
+        level, state, text = UNKNOWN, "interval_unknown", f"Last ran {age_text(age)}, interval not known"
     else:
-        level, state, text = OK, "on_time", f"On time: last ran {age} min ago"
-    return {"name": job["name"], "level": level, "state": state, "text": text, "age_min": age}
+        level, state, text = OK, "on_time", f"On time: last ran {age_text(age)}, runs {every}"
+    return {
+        "name": job["name"],
+        "host": job.get("host", ""),
+        "level": level,
+        "state": state,
+        "text": text,
+        "age_min": age,
+    }
+
+
+def _every(interval: int | None) -> str:
+    if not interval:
+        return "on demand"
+    if interval % 1440 == 0:
+        return "daily" if interval == 1440 else f"every {interval // 1440} days"
+    if interval % 60 == 0:
+        return "hourly" if interval == 60 else f"every {interval // 60} h"
+    return f"every {interval} min"
 
 
 PR_STATE_TEXT = {"needs_owner": "Needs the owner", "draft": "Draft", "waiting_review": "Waiting for review"}
@@ -142,7 +181,10 @@ def assess_repo(repo: dict) -> dict:
         "name": repo["name"],
         "ci_main": repo.get("ci_main", "unknown"),
         "ci_level": CI_LEVEL.get(repo.get("ci_main", ""), UNKNOWN),
-        "prs": [dict(pr, state_text=PR_STATE_TEXT.get(pr["state"], pr["state"])) for pr in prs],
+        "prs": [
+            dict(pr, state_text=PR_STATE_TEXT.get(pr["state"], pr["state"]), age_text=age_text(pr["age_hours"] * 60))
+            for pr in prs
+        ],
     }
 
 
