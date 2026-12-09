@@ -27,7 +27,7 @@ jobs:
           - name: Windows
             runs-on: windows-latest
           - name: macOS
-            runs-on: [self-hosted, mini-macos]
+            runs-on: [self-hosted, macOS, ARM64, mini-macos]
     runs-on: ${{ matrix.runs-on }}
     timeout-minutes: 15
     steps:
