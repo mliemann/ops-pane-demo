@@ -118,6 +118,12 @@ The hooks refuse to run without the terms list; CI, which never sees it, runs th
 plant each kind of value in a throwaway repo (built at run time, so the test file stays clean) and prove it is
 caught, masked, and that the public test values pass, including a push of a commit that skipped the commit hooks.
 
+## Releasing
+
+Work happens in a private working repo; a release copy only ever receives fast-forwards of its `main`,
+after a full-history privacy scan and an identity check. See [docs/releasing.md](docs/releasing.md) and
+`tools/publish_release.py` (dry run by default, never force-pushes).
+
 ## What it shows about the method
 
 - **Synthetic by construction.** A generator and a seed instead of a data file, so nothing real can leak in, and the
@@ -133,7 +139,7 @@ caught, masked, and that the public test values pass, including a push of a comm
 ```
 opspane_demo/   fleet.py (generator), assess.py (limits), server.py (read-only HTTP), static/ (page)
 tests/          unit tests for each of the above and for the privacy scan
-tools/          privacy_scan.py, install_hooks.py, screenshots.py
+tools/          privacy_scan.py, install_hooks.py, screenshots.py, publish_release.py
 docs/           design tokens and screenshots
 .githooks/      pre-commit, commit-msg, pre-push (POSIX sh; Git for Windows runs them too)
 ```

@@ -32,9 +32,10 @@ jobs:
             runs-on: windows-latest
             timeout: 15
           - name: macOS
-            runs-on: [self-hosted, macOS, ARM64, mini-macos]
             timeout: 60
-    runs-on: ${{ matrix.runs-on }}
+    # macOS uses the org's self-hosted mini only in the working repo (owner public-builds-lab); in the release copy,
+    # or any other copy, it runs on GitHub-hosted macos-latest. Linux and Windows are always GitHub-hosted.
+    runs-on: ${{ matrix.name != 'macOS' && matrix.runs-on || (github.repository_owner == 'public-builds-lab' && fromJSON('["self-hosted","macOS","ARM64","mini-macos"]') || 'macos-latest') }}
     timeout-minutes: ${{ matrix.timeout }}
     steps:
       - uses: actions/checkout@v4
