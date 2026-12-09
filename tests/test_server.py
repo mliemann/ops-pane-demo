@@ -53,6 +53,12 @@ class HandlerTests(unittest.TestCase):
             self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
             self.assertTrue(body)
 
+    def test_font(self):
+        status, headers, body = self.request("GET", "/fonts/josefin-sans-latin-wght.woff2")
+        self.assertEqual((status, headers["Content-Type"]), (200, "font/woff2"))
+        self.assertTrue(body.startswith(b"wOF2"))
+        self.assertIn("font-src 'self'", headers["Content-Security-Policy"])
+
     def test_api_state(self):
         status, headers, body = self.request("GET", "/api/state")
         self.assertEqual(status, 200)

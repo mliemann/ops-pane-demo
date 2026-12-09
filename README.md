@@ -7,6 +7,13 @@ are late or failing, and pull requests waiting on the owner.
 Everything you see is generated from a fixed seed. There are no real hosts, addresses, people or metrics in this
 repo, and no data file: the generator is the data.
 
+![Overview, light](docs/screenshots/overview-light.png)
+
+| Nodes | Jobs | PRs and CI |
+| --- | --- | --- |
+| ![Nodes](docs/screenshots/nodes-light.png) | ![Jobs](docs/screenshots/jobs-light.png) | ![PRs and CI](docs/screenshots/prs-light.png) |
+| ![Nodes, dark](docs/screenshots/nodes-dark.png) | ![Jobs, dark](docs/screenshots/jobs-dark.png) | ![PRs and CI, dark](docs/screenshots/prs-dark.png) |
+
 ## The problem
 
 Small teams running a handful of machines and scheduled jobs usually find out something broke when a person
@@ -30,6 +37,16 @@ The limits (in [`opspane_demo/assess.py`](opspane_demo/assess.py)):
 - Data over 2 hours old is not counted: the overview says "Stale: not counted" instead of a number.
 
 Status is never colour alone: every badge has an icon and a word. Keys 1 to 4 switch screens and R refreshes.
+
+### Look
+
+The page shares the portfolio's design: a modern Art Deco palette (ivory and ink in light mode, deco night and
+ivory in dark), gold stepped-corner frames over frosted glass, Roman-numeral section titles, and self-hosted Josefin
+Sans headings ([SIL OFL 1.1](opspane_demo/static/fonts/OFL.txt)) over the system font. The values live in
+[`docs/design/tokens.json`](docs/design/tokens.json); a test checks the stylesheet uses exactly those values, that
+every text colour meets WCAG contrast in both modes, and that no font or style loads from another site. Light or
+dark follows the system and can be switched in the header. Higher contrast and reduced transparency make the
+cards solid.
 
 ## Run it
 
@@ -64,6 +81,10 @@ The automated checks come first; a change is ready only when all three pass.
 | Unit tests (standard library `unittest`) | `python -m unittest discover -s tests -v` | here and in CI |
 | Lint and format | `python -m pip install -r requirements-dev.txt` then `python -m ruff check .` and `python -m ruff format --check .` | here and in CI |
 | Privacy scan | `python tools/privacy_scan.py --tree` (and `--history` before a push) | hooks, and CI |
+
+Screenshots: `python tools/screenshots.py` (needs `pip install playwright`; uses an installed Chrome or Edge). The
+browser's requests are answered in process with a fixed seed and clock, so the pictures change only when the code
+does.
 
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs all three on Ubuntu, Windows and macOS with
 Python 3.9 and 3.12. On Windows use `py` in place of `python` if `python` is not on your PATH.
@@ -106,7 +127,8 @@ caught, masked, and that the public test values pass, including a push of a comm
 ```
 opspane_demo/   fleet.py (generator), assess.py (limits), server.py (read-only HTTP), static/ (page)
 tests/          unit tests for each of the above and for the privacy scan
-tools/          privacy_scan.py, install_hooks.py
+tools/          privacy_scan.py, install_hooks.py, screenshots.py
+docs/           design tokens and screenshots
 .githooks/      pre-commit, commit-msg, pre-push (POSIX sh; Git for Windows runs them too)
 ```
 
