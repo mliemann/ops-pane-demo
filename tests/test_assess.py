@@ -48,7 +48,7 @@ class NodeTests(unittest.TestCase):
         n = assess.assess_node(node(age_min=20), file_age=11)
         self.assertTrue(n["stale"])
         self.assertEqual(n["level"], assess.WARNING)
-        self.assertIn("no report for 31 min", n["summary"])
+        self.assertIn("no report since 31 min ago", n["summary"])
 
     def test_stale_does_not_hide_critical(self):
         n = assess.assess_node(node(age_min=90, disk_free_pct=3), 0)

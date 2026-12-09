@@ -110,7 +110,7 @@ def assess_node(node: dict, file_age: int) -> dict:
     if levels["memory"] in (WARNING, CRITICAL):
         issues.append(f"memory pressure {node.get('memory_pressure')}")
     if stale:
-        issues.append("no report" if total_age is None else f"no report for {total_age} min")
+        issues.append("no report" if total_age is None else f"no report since {age_text(total_age)}")
     system = ""
     if node.get("os"):
         system = f"{node['os']} \u00b7 {node.get('cpu_cores', '?')} cores \u00b7 {node.get('ram_gb', '?')} GB RAM"
