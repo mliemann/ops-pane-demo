@@ -4,13 +4,14 @@ Two repositories, one history:
 
 | Repository | Role |
 | --- | --- |
-| Working repo (private, in the organization) | All work: branches, pull requests, reviews, the self-hosted macOS runner. Its `main` is the source of truth. |
+| Working repo (private, in the organization) | All work: branches, pull requests, reviews, CI on self-hosted runners. Its `main` is the source of truth. |
 | Release copy (the owner's account) | What readers see. It only ever receives fast-forwards of the working repo's `main`. Nobody commits to it directly. |
 
-The same [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs in both. The macOS jobs use the
-organization's self-hosted runner only when the repository owner is that organization; anywhere else they run on
-GitHub-hosted `macos-latest`. Linux and Windows always run on GitHub-hosted runners. Python setup follows the runner:
-`actions/setup-python` on GitHub's runners, `astral-sh/setup-uv` plus `uv python install` on the self-hosted one.
+The same [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs in both. In the organization's working repo
+every job runs on a self-hosted runner (labels `ci-linux`, `ci-windows`, `ci-macos`); anywhere else, including the
+release copy, they run on GitHub-hosted `ubuntu-latest`, `windows-latest` and `macos-latest`. Python setup follows the
+runner: `actions/setup-python` on GitHub's runners, `astral-sh/setup-uv` plus `uv python install` on self-hosted ones.
+Pull requests from forks never run on the self-hosted runners.
 
 ## Publishing
 

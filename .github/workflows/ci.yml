@@ -17,7 +17,7 @@ concurrency:
 jobs:
   checks:
     name: ${{ matrix.name }} / Python ${{ matrix.python }}
-    # Keep fork pull requests off the self-hosted mini: what a branch carries runs with the runner's rights.
+    # Keep fork pull requests off the self-hosted runners: what a branch carries runs with the runner's rights.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     strategy:
       fail-fast: false
@@ -26,28 +26,33 @@ jobs:
         name: [Linux, Windows, macOS]
         include:
           - name: Linux
-            runs-on: ubuntu-latest
-            timeout: 15
+            selfhosted: '["self-hosted","ci-linux"]'
+            hosted: ubuntu-latest
+            timeout: 20
           - name: Windows
-            runs-on: windows-latest
-            timeout: 15
+            selfhosted: '["self-hosted","ci-windows"]'
+            hosted: windows-latest
+            timeout: 20
           - name: macOS
+            selfhosted: '["self-hosted","macOS","ARM64","ci-macos"]'
+            hosted: macos-latest
             timeout: 60
-    # macOS uses the org's self-hosted mini only in the working repo (owner public-builds-lab); in the release copy,
-    # or any other copy, it runs on GitHub-hosted macos-latest. Linux and Windows are always GitHub-hosted.
-    runs-on: ${{ matrix.name != 'macOS' && matrix.runs-on || (github.repository_owner == 'public-builds-lab' && fromJSON('["self-hosted","macOS","ARM64","mini-macos"]') || 'macos-latest') }}
+    # In the organization's private working repo every job runs on a self-hosted runner (labels ci-linux, ci-windows,
+    # ci-macos). In the public release copy, or any other copy, they run on GitHub-hosted runners.
+    runs-on: ${{ github.repository_owner == 'public-builds-lab' && fromJSON(matrix.selfhosted) || matrix.hosted }}
     timeout-minutes: ${{ matrix.timeout }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
-      # GitHub's own runners: setup-python.
+      # GitHub-hosted runners: setup-python.
       - if: runner.environment == 'github-hosted'
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      # mini-macos: uv's standalone Pythons in the runner's own home, no sudo (setup-python's macOS builds need it).
+      # Self-hosted runners: uv's standalone Pythons in the runner user's own folders, no admin rights needed
+      # (setup-python's installers need them on some systems).
       - if: runner.environment == 'self-hosted'
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - if: runner.environment == 'self-hosted'
@@ -56,7 +61,8 @@ jobs:
           PY_VERSION: ${{ matrix.python }}
         run: |
           uv python install "$PY_VERSION" && uv venv --seed --python "$PY_VERSION"
-          echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+          if [ -d .venv/Scripts ]; then echo "$GITHUB_WORKSPACE/.venv/Scripts" >> "$GITHUB_PATH"
+          else echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"; fi
       - name: Lint
         run: |
           python -m pip install -r requirements-dev.txt
