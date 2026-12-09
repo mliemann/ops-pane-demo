@@ -110,7 +110,11 @@ The list lives at `$PRIVACY_TERMS_FILE`, or by default:
 | macOS | `~/Library/Application Support/privacy-guard/privacy-terms.txt` |
 | Linux | `$XDG_CONFIG_HOME/privacy-guard/privacy-terms.txt` (or `~/.config/...`) |
 
-The hooks refuse to run without it; CI, which never sees it, runs the pattern checks only. The scanner's own tests
+Commit identities: an author or committer passes when its email is exactly one of the owner's GitHub no-reply
+addresses, listed in `privacy-identities.txt` beside the terms list (or `$PRIVACY_IDENTITIES_FILE`), whatever
+the display name, so commits made by github.com's merge button pass. Messages and files are still checked in full.
+
+The hooks refuse to run without the terms list; CI, which never sees it, runs the pattern checks only. The scanner's own tests
 plant each kind of value in a throwaway repo (built at run time, so the test file stays clean) and prove it is
 caught, masked, and that the public test values pass, including a push of a commit that skipped the commit hooks.
 

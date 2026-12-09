@@ -123,17 +123,69 @@ class RepoTests(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn("email", r.stdout)
 
-    def test_noreply_identity_passes_even_when_the_login_is_a_term(self):
-        login = "octo" + "demo"
-        self.terms.write_text(login + "\n", encoding="utf-8")
-        git(self.repo, "config", "user.name", login)
-        git(self.repo, "config", "user.email", "123+" + login + "@users.noreply.github.com")
-        (self.repo / "a.txt").write_text("x\n", encoding="utf-8")
-        git(self.repo, "add", ".")
-        git(self.repo, "commit", "-qm", "clean")
-        self.assertEqual(self.scan("--history").returncode, 0)
-        git(self.repo, "commit", "--allow-empty", "-qm", "thanks " + login)  # the login in a message still counts
-        self.assertEqual(self.scan("--history").returncode, 1)
+    def commit_as(self, name, email, message="x"):
+        env = dict(
+            self.env, GIT_AUTHOR_NAME=name, GIT_AUTHOR_EMAIL=email, GIT_COMMITTER_NAME=name, GIT_COMMITTER_EMAIL=email
+        )
+        r = git(self.repo, "commit", "--allow-empty", "-qm", message, env=env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def owner_setup(self):
+        """A display name on the terms list, and the owner's no-reply email in the identities file."""
+        self.name = "Pat " + "Example" + "son"
+        self.login = "pat" + "ex"
+        self.owner = "4242+" + self.login + "@users.noreply.github.com"
+        self.terms.write_text("\n".join(["Example" + "son", self.login, ""]), encoding="utf-8")
+        ids = self.tmp / "ids.txt"
+        ids.write_text("\n".join(["# owner", self.owner, ""]), encoding="utf-8")
+        self.env["PRIVACY_IDENTITIES_FILE"] = str(ids)
+
+    def test_owner_noreply_email_passes_whatever_the_name(self):
+        self.owner_setup()
+        self.commit_as(self.name, self.owner)  # what github.com's merge button writes
+        self.commit_as(self.login, self.owner)
+        r = self.scan("--history", "--require-terms")
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_web_flow_committer_passes(self):
+        self.owner_setup()
+        env = dict(
+            self.env,
+            GIT_AUTHOR_NAME=self.name,
+            GIT_AUTHOR_EMAIL=self.owner,
+            GIT_COMMITTER_NAME="GitHub",
+            GIT_COMMITTER_EMAIL="noreply" + "@github.com",
+        )
+        git(self.repo, "commit", "--allow-empty", "-qm", "Merge pull request #1", env=env)
+        self.assertEqual(self.scan("--history", "--require-terms").returncode, 0)
+
+    def test_same_name_with_any_other_email_is_caught(self):
+        for email in (
+            "someone" + "@" + "example.com",  # a safe domain, but the name is on the terms list
+            "4243+" + "patex" + "@users.noreply.github.com",  # a different numeric id
+            "4242+" + "patex" + "@users.noreply.github.com.evil.com",  # look-alike domain
+            "x4242+" + "patex" + "@users.noreply.github.com",
+        ):
+            with self.subTest(email=email):
+                self.repo = Path(tempfile.mkdtemp(dir=self.tmp))  # a fresh repo per address
+                git(self.repo, "init", "-q")
+                self.owner_setup()
+                self.commit_as(self.name, email)
+                self.assertEqual(self.scan("--history", "--require-terms").returncode, 1)
+
+    def test_terms_in_the_message_are_still_caught(self):
+        self.owner_setup()
+        self.commit_as(self.name, self.owner, message="thanks " + self.login)
+        r = self.scan("--history", "--require-terms")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("term on line 2", r.stdout)
+
+    def test_identities_file_takes_only_noreply_addresses(self):
+        ids = self.tmp / "ids.txt"
+        ids.write_text(
+            "\n".join(["someone" + "@" + "example.com", "77+octo@users.noreply.github.com", ""]), encoding="utf-8"
+        )
+        self.assertEqual(privacy_scan.load_identities(ids), {"77+octo@users.noreply.github.com"})
 
     def test_require_terms_fails_without_list(self):
         self.env["PRIVACY_TERMS_FILE"] = str(self.tmp / "missing.txt")

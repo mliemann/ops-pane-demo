@@ -14,6 +14,10 @@ Two kinds of check:
   2. A personal terms list kept OUTSIDE the repo, one term per line (names, employer, places, host names...).
      Path: $PRIVACY_TERMS_FILE, else the platform default below. Never printed: a hit names only its line number.
      --require-terms fails when the list is missing (the hooks pass it; CI, which has no list, does not).
+  3. Commit identities: an author or committer line passes when its email is exactly one of the owner's GitHub
+     no-reply addresses, listed one per line in privacy-identities.txt beside the terms list (or
+     $PRIVACY_IDENTITIES_FILE), whatever the display name. GitHub's own web-flow committer passes too. Any other
+     identity is checked like any other text.
 
 A match is reported masked (first two characters, then asterisks). Exact public strings that must stay (a project's
 own website link, say) go in .privacy-allow at the repo root, one per line; they are removed before the checks.
@@ -56,8 +60,13 @@ HOME_PATH = re.compile(r"(?:/Users/|/home/|[A-Za-z]:[\\/]+Users[\\/]+)" + PLACEH
 IPV4 = re.compile(r"(?<![\w.])(\d{1,3}(?:\.\d{1,3}){3})(?![\w.]*\d)")
 DOC_NETS = [ipaddress.ip_network(n) for n in ("192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24", "127.0.0.0/8")]
 IDENTITY_SUFFIX = " message and identities"
-# A commit's author or committer line with GitHub's no-reply address is the public identity the hooks require.
-NOREPLY_IDENTITY = re.compile(r"^(?:author|committer): [\w.-]+ <\d+\+[\w-]+@users\.noreply\.github\.com>$")
+IDENTITIES_NAME = "privacy-identities.txt"
+# Owner decision 2026-12-09: a commit's author or committer line passes when its email is exactly one of the owner's
+# GitHub no-reply addresses (listed outside the repo, beside the terms list), whatever the display name, so commits
+# made by github.com's merge and revert buttons pass. GitHub's own web-flow committer passes too. Every other
+# identity, every commit message and every file is still checked in full.
+IDENTITY_LINE = re.compile(r"^(?:author|committer): (.*) <([^<>]*)>$")
+WEB_FLOW = ("GitHub", "noreply@github.com")
 SAFE_IPS = {"0.0.0.0", "255.255.255.255"}  # noqa: S104 - a list of allowed values, not a bind
 
 
@@ -79,6 +88,31 @@ def default_terms_path() -> Path:
 def terms_path() -> Path:
     env = os.environ.get("PRIVACY_TERMS_FILE")
     return Path(env).expanduser() if env else default_terms_path()
+
+
+def identities_path() -> Path:
+    env = os.environ.get("PRIVACY_IDENTITIES_FILE")
+    return Path(env).expanduser() if env else terms_path().with_name(IDENTITIES_NAME)
+
+
+def load_identities(path: Path) -> set[str]:
+    """The owner's no-reply emails, one per line; only GitHub no-reply addresses are accepted."""
+    if not path.is_file():
+        return set()
+    out = set()
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        email = line.strip()
+        if email and not email.startswith("#") and re.fullmatch(r"\d+\+[\w-]+@users\.noreply\.github\.com", email):
+            out.add(email.lower())
+    return out
+
+
+def identity_ok(line: str, owner_emails: set[str]) -> bool:
+    m = IDENTITY_LINE.match(line)
+    if not m:
+        return False
+    name, email = m.group(1), m.group(2)
+    return email.lower() in owner_emails or (name, email) == WEB_FLOW
 
 
 def load_terms(path: Path) -> list[tuple[str, re.Pattern]]:
@@ -110,12 +144,12 @@ def ip_ok(text: str) -> bool:
 
 
 def scan_text(
-    name: str, text: str, terms, allow: list[str], identities: bool = False
+    name: str, text: str, terms, allow: list[str], identities: bool = False, owner_emails: set[str] = frozenset()
 ) -> list[tuple[str, int, str, str]]:
     """Findings as (name, line number, kind, masked match)."""
     found = []
     for lineno, line in enumerate(text.splitlines(), 1):
-        if identities and NOREPLY_IDENTITY.match(line):
+        if identities and identity_ok(line, owner_emails):
             continue
         for a in allow:
             line = line.replace(a, " ")
@@ -201,6 +235,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         terms, terms_note = [], "no personal terms list (patterns only)"
     allow = load_allow(repo)
+    owner_emails = load_identities(identities_path())
 
     items: list[tuple[str, str]] = []
     try:
@@ -219,7 +254,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"privacy scan: git failed: {e.stderr.decode(errors='replace').strip()}", file=sys.stderr)
         return 2
 
-    findings = [f for name, text in items for f in scan_text(name, text, terms, allow, name.endswith(IDENTITY_SUFFIX))]
+    findings = [
+        f
+        for name, text in items
+        for f in scan_text(name, text, terms, allow, name.endswith(IDENTITY_SUFFIX), owner_emails)
+    ]
     for name, lineno, kind, shown in findings:
         print(f"{name}:{lineno}: {kind}: {shown}")
     status = f"{len(findings)} finding(s)" if findings else "clean"
