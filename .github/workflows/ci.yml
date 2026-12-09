@@ -55,22 +55,34 @@ jobs:
       # (setup-python's installers need them on some systems).
       - if: runner.environment == 'self-hosted'
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - if: runner.environment == 'self-hosted'
+      - if: runner.environment == 'self-hosted' && runner.os != 'Windows'
         shell: bash
         env:
           PY_VERSION: ${{ matrix.python }}
         run: |
           uv python install "$PY_VERSION" && uv venv --seed --python "$PY_VERSION"
-          if [ -d .venv/Scripts ]; then echo "$GITHUB_WORKSPACE/.venv/Scripts" >> "$GITHUB_PATH"
-          else echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"; fi
-      - name: Lint
+          echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+      # On Windows, "bash" can resolve to WSL's launcher rather than Git Bash, so this step uses PowerShell.
+      - if: runner.environment == 'self-hosted' && runner.os == 'Windows'
+        shell: powershell
+        env:
+          PY_VERSION: ${{ matrix.python }}
         run: |
-          python -m pip install -r requirements-dev.txt
-          python -m ruff check .
-          python -m ruff format --check .
+          uv python install $env:PY_VERSION
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          uv venv --seed --python $env:PY_VERSION
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Add-Content -Path $env:GITHUB_PATH -Value "$env:GITHUB_WORKSPACE\.venv\Scripts" -Encoding ascii
+      # One command per step, so a failure stops the job under every shell.
+      - name: Install lint tools
+        run: python -m pip install -r requirements-dev.txt
+      - name: Lint
+        run: python -m ruff check .
+      - name: Format check
+        run: python -m ruff format --check .
       - name: Tests
         run: python -m unittest discover -s tests -v
-      - name: Privacy scan (patterns only; the personal terms list never leaves its owner's machine)
-        run: |
-          python tools/privacy_scan.py --tree
-          python tools/privacy_scan.py --history
+      - name: Privacy scan of the tree (patterns only; the personal terms list never leaves its owner's machine)
+        run: python tools/privacy_scan.py --tree
+      - name: Privacy scan of the history
+        run: python tools/privacy_scan.py --history
