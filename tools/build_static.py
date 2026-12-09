@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT))
 from opspane_demo import assess, fleet  # noqa: E402
 
 STATIC = ROOT / "opspane_demo" / "static"
-COPIED = ("index.html", "app.js", "style.css", "fonts/josefin-sans-latin-wght.woff2", "fonts/OFL.txt")
+COPIED = ("index.html", "app.js", "style.css", "favicon.svg", "fonts/josefin-sans-latin-wght.woff2", "fonts/OFL.txt")
 CSP = (
     "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; "
     "connect-src 'none'; base-uri 'none'; form-action 'none'"

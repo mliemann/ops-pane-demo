@@ -47,6 +47,7 @@ class StaticBuildTests(unittest.TestCase):
                     ".nojekyll",
                     "app.js",
                     "data-source.js",
+                    "favicon.svg",
                     "fonts/OFL.txt",
                     "fonts/josefin-sans-latin-wght.woff2",
                     "index.html",

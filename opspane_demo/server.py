@@ -22,6 +22,7 @@ STATIC_FILES = {
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/data-source.js": ("source-api.js", "text/javascript; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
+    "/favicon.svg": ("favicon.svg", "image/svg+xml"),
     "/fonts/josefin-sans-latin-wght.woff2": ("fonts/josefin-sans-latin-wght.woff2", "font/woff2"),
 }
 SECURITY_HEADERS = {
