@@ -1,6 +1,6 @@
 # Ops Pane demo
 
-[![checks](https://github.com/public-builds-lab/ops-pane-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/public-builds-lab/ops-pane-demo/actions/workflows/ci.yml)
+[![checks](https://github.com/mliemann/ops-pane-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/mliemann/ops-pane-demo/actions/workflows/ci.yml)
 
 A read-only fleet dashboard running in **demo mode on synthetic hosts**. It answers one question first, *is
 anything wrong?*, and then shows the why: each node's disk, swap and memory against plain limits, scheduled jobs that

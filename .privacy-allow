@@ -3,3 +3,5 @@ marlonliemann.com
 # The owner's release copy: its demo address and the Pages workflow's owner check (public by design).
 https://mliemann.github.io/ops-pane-demo/
 github.repository_owner == 'mliemann'
+# The public release copy's address (the README's CI badge points there; the org copy is private).
+https://github.com/mliemann/ops-pane-demo
