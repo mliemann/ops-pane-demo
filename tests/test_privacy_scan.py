@@ -123,6 +123,18 @@ class RepoTests(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn("email", r.stdout)
 
+    def test_noreply_identity_passes_even_when_the_login_is_a_term(self):
+        login = "octo" + "demo"
+        self.terms.write_text(login + "\n", encoding="utf-8")
+        git(self.repo, "config", "user.name", login)
+        git(self.repo, "config", "user.email", "123+" + login + "@users.noreply.github.com")
+        (self.repo / "a.txt").write_text("x\n", encoding="utf-8")
+        git(self.repo, "add", ".")
+        git(self.repo, "commit", "-qm", "clean")
+        self.assertEqual(self.scan("--history").returncode, 0)
+        git(self.repo, "commit", "--allow-empty", "-qm", "thanks " + login)  # the login in a message still counts
+        self.assertEqual(self.scan("--history").returncode, 1)
+
     def test_require_terms_fails_without_list(self):
         self.env["PRIVACY_TERMS_FILE"] = str(self.tmp / "missing.txt")
         self.assertEqual(self.scan("--tree", "--require-terms").returncode, 2)

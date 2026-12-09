@@ -55,6 +55,9 @@ PLACEHOLDER_USERS = r"(?!(?:runner|user|you|me|example|demo|name|username|<)\b)"
 HOME_PATH = re.compile(r"(?:/Users/|/home/|[A-Za-z]:[\\/]+Users[\\/]+)" + PLACEHOLDER_USERS + r"[A-Za-z][\w.-]+", re.I)
 IPV4 = re.compile(r"(?<![\w.])(\d{1,3}(?:\.\d{1,3}){3})(?![\w.]*\d)")
 DOC_NETS = [ipaddress.ip_network(n) for n in ("192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24", "127.0.0.0/8")]
+IDENTITY_SUFFIX = " message and identities"
+# A commit's author or committer line with GitHub's no-reply address is the public identity the hooks require.
+NOREPLY_IDENTITY = re.compile(r"^(?:author|committer): [\w.-]+ <\d+\+[\w-]+@users\.noreply\.github\.com>$")
 SAFE_IPS = {"0.0.0.0", "255.255.255.255"}  # noqa: S104 - a list of allowed values, not a bind
 
 
@@ -106,10 +109,14 @@ def ip_ok(text: str) -> bool:
     return text in SAFE_IPS or any(ip in net for net in DOC_NETS)
 
 
-def scan_text(name: str, text: str, terms, allow: list[str]) -> list[tuple[str, int, str, str]]:
+def scan_text(
+    name: str, text: str, terms, allow: list[str], identities: bool = False
+) -> list[tuple[str, int, str, str]]:
     """Findings as (name, line number, kind, masked match)."""
     found = []
     for lineno, line in enumerate(text.splitlines(), 1):
+        if identities and NOREPLY_IDENTITY.match(line):
+            continue
         for a in allow:
             line = line.replace(a, " ")
         for kind, rx in SECRETS:
@@ -206,13 +213,13 @@ def main(argv: list[str] | None = None) -> int:
         else:
             revs = args.range.split() if args.range else ["--all"]
             for sha in commits(repo, revs):
-                items.append((f"{sha[:8]} message and identities", commit_meta(repo, sha)))
+                items.append((f"{sha[:8]}{IDENTITY_SUFFIX}", commit_meta(repo, sha)))
                 items += [(p, t) for p, b in commit_files(repo, sha) if (t := decode(p, b)) is not None]
     except subprocess.CalledProcessError as e:
         print(f"privacy scan: git failed: {e.stderr.decode(errors='replace').strip()}", file=sys.stderr)
         return 2
 
-    findings = [f for name, text in items for f in scan_text(name, text, terms, allow)]
+    findings = [f for name, text in items for f in scan_text(name, text, terms, allow, name.endswith(IDENTITY_SUFFIX))]
     for name, lineno, kind, shown in findings:
         print(f"{name}:{lineno}: {kind}: {shown}")
     status = f"{len(findings)} finding(s)" if findings else "clean"
