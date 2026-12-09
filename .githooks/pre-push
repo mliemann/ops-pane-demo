@@ -1,0 +1,15 @@
+#!/bin/sh
+# Refuse a push whose commits (files, messages, author and committer) hold personal data or secrets.
+# A rebase never runs the commit hooks; this one sees whatever the push would send.
+. "$(git rev-parse --show-toplevel)/.githooks/_python.sh"
+zero=0000000000000000000000000000000000000000
+while read -r _local_ref local_sha _remote_ref remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue                      # deleting a branch sends nothing
+  if [ "$remote_sha" = "$zero" ] || ! git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+    revs="$local_sha --not --remotes"                         # new there: everything not on any remote yet
+  else
+    revs="$remote_sha..$local_sha"
+  fi
+  "$PY" "$SCAN" --range "$revs" --require-terms || { echo "pre-push: privacy scan failed; push refused." >&2; exit 1; }
+done
+exit 0

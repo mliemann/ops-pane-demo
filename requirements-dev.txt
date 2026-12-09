@@ -1,0 +1,2 @@
+# Development only: the app itself needs nothing beyond the Python standard library.
+ruff==0.8.6

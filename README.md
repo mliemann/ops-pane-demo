@@ -1,3 +1,115 @@
-# ops-pane-demo
+# Ops Pane demo
 
-A read-only fleet dashboard running in demo mode on synthetic hosts. Work in progress on a branch.
+A read-only fleet dashboard running in **demo mode on synthetic hosts**. It answers one question first, *is
+anything wrong?*, and then shows the why: each node's disk, swap and memory against plain limits, scheduled jobs that
+are late or failing, and pull requests waiting on the owner.
+
+Everything you see is generated from a fixed seed. There are no real hosts, addresses, people or metrics in this
+repo, and no data file: the generator is the data.
+
+## The problem
+
+Small teams running a handful of machines and scheduled jobs usually find out something broke when a person
+notices. A status page helps only if it is honest: stale data must look stale, a missing reading must say "not
+reported" instead of showing green, and every number on the summary must match the screen it opens.
+
+## What it does
+
+| Screen | Shows |
+| --- | --- |
+| Overview | One line per count (nodes needing a look, jobs late or failed, PRs waiting on the owner, CI failing on main), each opening its screen, then one line per node. |
+| Nodes | A card per node: disk free, swap written today, memory pressure, last report, current session. Worst first. |
+| Jobs | Each job's state: failed, late (past twice its interval), credential expiring within 14 days, or on time. |
+| PRs and CI | Open PRs per repo, owner-blocking ones first, and the latest CI result on main. |
+
+The limits (in [`opspane_demo/assess.py`](opspane_demo/assess.py)):
+
+- Disk: under 15% free is a warning, under 10% is critical ("pause heavy work").
+- Swap written today: 50 GB or more is a warning, over 100 GB is critical.
+- A node with no report for 30 minutes is stale, and stale is never "OK".
+- Data over 2 hours old is not counted: the overview says "Stale: not counted" instead of a number.
+
+Status is never colour alone: every badge has an icon and a word. Keys 1 to 4 switch screens and R refreshes.
+
+## Run it
+
+Needs Python 3.9 or newer and nothing else.
+
+**macOS / Linux**
+
+```sh
+git clone <this repo> && cd ops-pane-demo
+python3 -m opspane_demo            # http://127.0.0.1:8765/
+python3 -m opspane_demo --seed 7 --nodes 20
+python3 -m opspane_demo --generate data/fleet.json   # write one fleet to look at
+```
+
+**Windows (PowerShell)**
+
+```powershell
+git clone <this repo>; cd ops-pane-demo
+py -m opspane_demo
+py -m opspane_demo --seed 7 --nodes 20
+```
+
+The server binds to `127.0.0.1` only, answers GET and HEAD, serves a fixed list of files, and sends a strict
+Content-Security-Policy. The page renders every value as text, never as HTML.
+
+## Checks
+
+The automated checks come first; a change is ready only when all three pass.
+
+| Check | Command | Runs |
+| --- | --- | --- |
+| Unit tests (standard library `unittest`) | `python -m unittest discover -s tests -v` | here and in CI |
+| Lint and format | `python -m pip install -r requirements-dev.txt` then `python -m ruff check .` and `python -m ruff format --check .` | here and in CI |
+| Privacy scan | `python tools/privacy_scan.py --tree` (and `--history` before a push) | hooks, and CI |
+
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs all three on Ubuntu, Windows and macOS with
+Python 3.9 and 3.12. On Windows use `py` in place of `python` if `python` is not on your PATH.
+
+### The privacy scan and hooks
+
+[`tools/privacy_scan.py`](tools/privacy_scan.py) refuses tokens and keys, private keys, emails outside example
+domains, phone numbers, home-folder paths (macOS, Linux and Windows forms) and IPv4 addresses outside the
+documentation ranges. It also reads a **personal terms list kept outside the repo** (names, places, host names:
+whatever must never appear) and reports a hit by line number only, never the term.
+
+```sh
+python tools/install_hooks.py     # once per clone: pre-commit, commit-msg and pre-push
+```
+
+The list lives at `$PRIVACY_TERMS_FILE`, or by default:
+
+| OS | Default path |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\privacy-guard\privacy-terms.txt` |
+| macOS | `~/Library/Application Support/privacy-guard/privacy-terms.txt` |
+| Linux | `$XDG_CONFIG_HOME/privacy-guard/privacy-terms.txt` (or `~/.config/...`) |
+
+The hooks refuse to run without it; CI, which never sees it, runs the pattern checks only. The scanner's own tests
+plant each kind of value in a throwaway repo (built at run time, so the test file stays clean) and prove it is
+caught, masked, and that the public test values pass, including a push of a commit that skipped the commit hooks.
+
+## What it shows about the method
+
+- **Synthetic by construction.** A generator and a seed instead of a data file, so nothing real can leak in, and the
+  demo is identical on every machine. Host names are `demo-node-NN`; addresses come only from RFC 5737.
+- **Honest status.** Missing is "not reported", old is "stale", and neither is ever counted as fine.
+- **Checks before features.** Tests, lint and the privacy scan were written before the dashboard and run on three
+  operating systems.
+- **Governed by default.** Read-only, loopback-only, no dependencies at run time, and hooks that stop personal data
+  at commit and again at push.
+
+## Layout
+
+```
+opspane_demo/   fleet.py (generator), assess.py (limits), server.py (read-only HTTP), static/ (page)
+tests/          unit tests for each of the above and for the privacy scan
+tools/          privacy_scan.py, install_hooks.py
+.githooks/      pre-commit, commit-msg, pre-push (POSIX sh; Git for Windows runs them too)
+```
+
+---
+
+Part of a set of small public builds on governed AI and operations: [marlonliemann.com](https://marlonliemann.com)

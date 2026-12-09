@@ -1,0 +1,21 @@
+# Generated data never goes in git: run the generator instead (fixed seed).
+data/
+*.json.tmp
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ruff_cache/
+.coverage
+htmlcov/
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+# Never commit a personal terms list or local settings
+privacy-terms*.txt
+*.local
+.env
+.env.*

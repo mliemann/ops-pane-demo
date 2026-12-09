@@ -1,0 +1,4 @@
+#!/bin/sh
+# Refuse a commit message that holds personal data or secrets.
+. "$(git rev-parse --show-toplevel)/.githooks/_python.sh"
+exec "$PY" "$SCAN" --message "$1" --require-terms

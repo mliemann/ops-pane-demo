@@ -1,0 +1,4 @@
+#!/bin/sh
+# Refuse a commit whose staged files hold personal data or secrets.
+. "$(git rev-parse --show-toplevel)/.githooks/_python.sh"
+exec "$PY" "$SCAN" --staged --require-terms

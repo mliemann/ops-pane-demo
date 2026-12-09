@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ops Pane demo</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="layout">
+    <nav class="sidebar" aria-label="Screens">
+      <h1>Ops Pane <span class="tag">demo</span></h1>
+      <button type="button" data-screen="overview" aria-keyshortcuts="1">Overview</button>
+      <button type="button" data-screen="nodes" aria-keyshortcuts="2">Nodes</button>
+      <button type="button" data-screen="jobs" aria-keyshortcuts="3">Jobs</button>
+      <button type="button" data-screen="prs" aria-keyshortcuts="4">PRs and CI</button>
+      <p class="hint">Keys 1 to 4 switch screens, R refreshes.</p>
+    </nav>
+    <main>
+      <div id="banner" class="banner" role="status"></div>
+      <header class="screen-head">
+        <h2 id="screen-title">Overview</h2>
+        <button type="button" id="refresh">Refresh</button>
+      </header>
+      <section id="screen" aria-live="polite"></section>
+    </main>
+  </div>
+</body>
+</html>
