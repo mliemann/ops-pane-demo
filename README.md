@@ -16,6 +16,9 @@ repo, and no data file: the generator is the data.
 | ![Nodes](docs/screenshots/nodes-light.png) | ![Jobs](docs/screenshots/jobs-light.png) | ![PRs and CI](docs/screenshots/prs-light.png) |
 | ![Nodes, dark](docs/screenshots/nodes-dark.png) | ![Jobs, dark](docs/screenshots/jobs-dark.png) | ![PRs and CI, dark](docs/screenshots/prs-dark.png) |
 
+**Live demo:** https://mliemann.github.io/ops-pane-demo/ (goes live once the release copy is public and GitHub Pages
+is turned on). It is the same page with one seeded fleet baked in: no server and no network requests.
+
 ## The problem
 
 Small teams running a handful of machines and scheduled jobs usually find out something broke when a person
@@ -70,6 +73,16 @@ git clone <this repo>; cd ops-pane-demo
 py -m opspane_demo
 py -m opspane_demo --seed 7 --nodes 20
 ```
+
+**Static demo** (what the live demo serves):
+
+```sh
+python tools/build_static.py          # writes site/
+python -m http.server -d site 8000   # then open http://127.0.0.1:8000/
+```
+
+It bakes one fleet into `site/data-source.js` and adds a Content-Security-Policy meta tag that blocks every
+connection. `.github/workflows/pages.yml` builds and deploys it, only in the owner's release copy.
 
 The server binds to `127.0.0.1` only, answers GET and HEAD, serves a fixed list of files, and sends a strict
 Content-Security-Policy. The page renders every value as text, never as HTML.
@@ -139,7 +152,7 @@ after a full-history privacy scan and an identity check. See [docs/releasing.md]
 ```
 opspane_demo/   fleet.py (generator), assess.py (limits), server.py (read-only HTTP), static/ (page)
 tests/          unit tests for each of the above and for the privacy scan
-tools/          privacy_scan.py, install_hooks.py, screenshots.py, publish_release.py
+tools/          privacy_scan.py, install_hooks.py, screenshots.py, publish_release.py, build_static.py
 docs/           design tokens and screenshots
 .githooks/      pre-commit, commit-msg, pre-push (POSIX sh; Git for Windows runs them too)
 ```

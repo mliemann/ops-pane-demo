@@ -1,2 +1,5 @@
 # Exact public strings the privacy scan may see (removed before its checks). Keep this list short.
 marlonliemann.com
+# The owner's release copy: its demo address and the Pages workflow's owner check (public by design).
+https://mliemann.github.io/ops-pane-demo/
+github.repository_owner == 'mliemann'

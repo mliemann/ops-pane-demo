@@ -45,7 +45,12 @@ class HandlerTests(unittest.TestCase):
         return status, headers, body
 
     def test_index_and_assets(self):
-        for path, ctype in (("/", "text/html"), ("/app.js", "text/javascript"), ("/style.css", "text/css")):
+        for path, ctype in (
+            ("/", "text/html"),
+            ("/app.js", "text/javascript"),
+            ("/data-source.js", "text/javascript"),
+            ("/style.css", "text/css"),
+        ):
             status, headers, body = self.request("GET", path)
             self.assertEqual(status, 200, path)
             self.assertTrue(headers["Content-Type"].startswith(ctype))
@@ -94,6 +99,12 @@ class ServerBindTests(unittest.TestCase):
 
 
 class StaticSafetyTests(unittest.TestCase):
+    def test_app_makes_no_requests_itself(self):
+        js = (STATIC / "app.js").read_text(encoding="utf-8")
+        for call in ("fetch(", "XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon"):
+            self.assertNotIn(call, js)
+        self.assertIn('fetch("api/state"', (STATIC / "source-api.js").read_text(encoding="utf-8"))
+
     def test_script_never_writes_html(self):
         js = (STATIC / "app.js").read_text(encoding="utf-8")
         for sink in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function"):

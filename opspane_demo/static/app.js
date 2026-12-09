@@ -1,4 +1,5 @@
-// Ops Pane demo: renders /api/state. Every value goes in through text nodes, never as HTML.
+// Ops Pane demo: renders the state that data-source.js loads (the server's API, or data baked into the static
+// demo). Every value goes in through text nodes, never as HTML. This file makes no network calls itself.
 "use strict";
 
 const SCREENS = {
@@ -131,9 +132,7 @@ function go(screen) {
 
 async function refresh() {
   try {
-    const res = await fetch("/api/state", { cache: "no-store" });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    data = await res.json();
+    data = await window.opsPaneLoad();
     renderBanner();
   } catch (err) {
     const b = document.getElementById("banner");
@@ -178,5 +177,5 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("hashchange", () => show(location.hash.slice(1)));
   current = SCREENS[location.hash.slice(1)] ? location.hash.slice(1) : "overview";
   refresh();
-  setInterval(refresh, 60000);
+  if (window.opsPaneLive) setInterval(refresh, 60000);
 });

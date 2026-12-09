@@ -19,3 +19,6 @@ privacy-terms*.txt
 *.local
 .env
 .env.*
+
+# Static demo build output
+site/
