@@ -111,6 +111,10 @@ function renderPRs() {
 
 const RENDER = { overview: renderOverview, nodes: renderNodes, jobs: renderJobs, prs: renderPRs };
 
+function renderIntro() {
+  for (const slot of document.querySelectorAll('[data-fill="nodes"]')) slot.textContent = String(data.nodes.length);
+}
+
 function renderBanner() {
   const b = document.getElementById("banner");
   const parts = [`Demo mode: synthetic data from seed ${data.seed}, generated ${data.generated}.`];
@@ -140,6 +144,7 @@ async function refresh() {
   try {
     data = await window.opsPaneLoad();
     renderBanner();
+    renderIntro();
   } catch (err) {
     const b = document.getElementById("banner");
     b.textContent = `Could not read the demo data (${err.message}). Showing the last good data.`;

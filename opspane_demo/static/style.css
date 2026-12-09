@@ -107,6 +107,14 @@ main { padding: 1.25rem clamp(1rem, 3vw, 2rem) 2rem; min-width: 0; }
 }
 .rule { display: block; flex: 1; min-width: 2rem; height: var(--w); background: var(--ornament); }
 
+/* ---------- Intro (as on the other portfolio demos: kicker, then a lead) ---------- */
+.hero { margin: 0 0 1.25rem; max-width: 46rem; }
+.kicker {
+  margin: 0 0 0.35rem; color: var(--accent-2); font-family: var(--font-display); font-size: 0.85rem;
+  font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+}
+.lead { margin: 0; color: var(--text-secondary); font-size: 1.1rem; line-height: 1.5; }
+
 /* ---------- Banner ---------- */
 .banner {
   padding: 0.6rem 0.9rem; border: var(--w) solid var(--separator); border-left: 4px solid var(--ornament);

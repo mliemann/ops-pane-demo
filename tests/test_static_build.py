@@ -18,6 +18,10 @@ import privacy_scan  # noqa: E402
 NOW = datetime(2026, 1, 15, 12, 0, tzinfo=timezone.utc)
 TEST_NET_1 = ipaddress.ip_network("192.0.2.0/24")
 TEXT = (".html", ".js", ".css", ".txt")
+INTRO = (
+    'A read-only status board for <span data-fill="nodes">8</span> synthetic machines that answers '
+    "'is anything wrong?' first. Missing data is shown as a warning, never as healthy."
+)
 
 
 class StaticBuildTests(unittest.TestCase):
@@ -55,6 +59,12 @@ class StaticBuildTests(unittest.TestCase):
                 ]
             ),
         )
+
+    def test_intro_states_synthetic_data(self):
+        index = self.text("index.html")
+        self.assertIn('<section class="hero" aria-labelledby="intro-title">', index)
+        self.assertIn("synthetic data</h2>", index)
+        self.assertIn(INTRO, index)
 
     def test_paths_are_relative(self):
         index = self.text("index.html")

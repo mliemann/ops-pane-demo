@@ -64,6 +64,14 @@ class HandlerTests(unittest.TestCase):
         self.assertTrue(body.startswith(b"wOF2"))
         self.assertIn("font-src 'self'", headers["Content-Security-Policy"])
 
+    def test_served_page_has_the_intro(self):
+        status, _, body = self.request("GET", "/")
+        page = body.decode("utf-8")
+        self.assertEqual(status, 200)
+        self.assertIn('aria-labelledby="intro-title"', page)
+        self.assertIn("synthetic machines that answers 'is anything wrong?' first.", page)
+        self.assertIn("Missing data is shown as a warning, never as healthy.", page)
+
     def test_api_state(self):
         status, headers, body = self.request("GET", "/api/state")
         self.assertEqual(status, 200)
