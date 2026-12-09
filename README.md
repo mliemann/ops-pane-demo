@@ -1,5 +1,7 @@
 # Ops Pane demo
 
+[![checks](https://github.com/public-builds-lab/ops-pane-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/public-builds-lab/ops-pane-demo/actions/workflows/ci.yml)
+
 A read-only fleet dashboard running in **demo mode on synthetic hosts**. It answers one question first, *is
 anything wrong?*, and then shows the why: each node's disk, swap and memory against plain limits, scheduled jobs that
 are late or failing, and pull requests waiting on the owner.
@@ -86,8 +88,8 @@ Screenshots: `python tools/screenshots.py` (needs `pip install playwright`; uses
 browser's requests are answered in process with a fixed seed and clock, so the pictures change only when the code
 does.
 
-CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs all three on Ubuntu, Windows and macOS with
-Python 3.9 and 3.12. On Windows use `py` in place of `python` if `python` is not on your PATH.
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs all three on Linux, Windows and macOS with
+Python 3.9 and 3.12, with a read-only token and no secrets. On Windows use `py` in place of `python` if `python` is not on your PATH.
 
 ### The privacy scan and hooks
 

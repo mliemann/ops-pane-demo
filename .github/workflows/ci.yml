@@ -1,5 +1,6 @@
 name: checks
 
+# pull_request only (never pull_request_target): runs with a read-only token and no secrets.
 on:
   push:
     branches: [main]
@@ -8,18 +9,32 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   checks:
+    name: ${{ matrix.name }} / Python ${{ matrix.python }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
         python: ["3.9", "3.12"]
-    runs-on: ${{ matrix.os }}
+        name: [Linux, Windows, macOS]
+        include:
+          - name: Linux
+            runs-on: ubuntu-latest
+          - name: Windows
+            runs-on: windows-latest
+          - name: macOS
+            runs-on: [self-hosted, mini-macos]
+    runs-on: ${{ matrix.runs-on }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
