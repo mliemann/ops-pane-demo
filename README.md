@@ -52,7 +52,7 @@ cards solid.
 
 ## Run it
 
-Needs Python 3.9 or newer and nothing else.
+Needs Python 3.10 or newer and nothing else.
 
 **macOS / Linux**
 
@@ -89,7 +89,7 @@ browser's requests are answered in process with a fixed seed and clock, so the p
 does.
 
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs all three on Linux, Windows and macOS with
-Python 3.9 and 3.12, with a read-only token and no secrets. On Windows use `py` in place of `python` if `python` is not on your PATH.
+Python 3.10 and 3.13, with a read-only token and no secrets. On Windows use `py` in place of `python` if `python` is not on your PATH.
 
 ### The privacy scan and hooks
 

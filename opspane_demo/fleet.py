@@ -78,7 +78,7 @@ def generate(seed: int = DEFAULT_SEED, nodes: int = DEFAULT_NODES, now: datetime
         {"swap_written_today_gb": 112.0, "memory_pressure": "critical"},  # over the stop: critical
         {"age_min": 95},  # no report for over 30 minutes: stale
     ]
-    for node, pin in zip(fleet, pins):
+    for node, pin in zip(fleet, pins, strict=False):
         node.update(pin)
 
     jobs = []
