@@ -67,7 +67,7 @@ class NodeTests(unittest.TestCase):
         self.assertEqual(n["system"], "Debian 12 · 8 cores · 32 GB RAM")
         self.assertEqual(n["activity"], "Building inventory-api (main)")
         self.assertEqual(n["disk"], "50% free (250 GB of 500 GB)")
-        self.assertEqual(assess.disk_text(13.5, 1000), "13.5% free (135 GB of 1 TB), below the 15% floor")
+        self.assertEqual(assess.disk_text(13.5, 1000), "13.5% free (135 GB of 1 TB), below the 15% warning line")
 
     def test_age_text(self):
         self.assertEqual(assess.age_text(7), "7 min ago")

@@ -69,8 +69,9 @@ class HandlerTests(unittest.TestCase):
         page = body.decode("utf-8")
         self.assertEqual(status, 200)
         self.assertIn('aria-labelledby="intro-title"', page)
-        self.assertIn("synthetic machines that answers 'is anything wrong?' first.", page)
-        self.assertIn("Missing data is shown as a warning, never as healthy.", page)
+        self.assertIn("made-up machines that answers one question first: is anything wrong right now?", page)
+        self.assertIn("Missing or old data is never shown as healthy.", page)
+        self.assertIn("<h3>What you're looking at</h3>", page)
 
     def test_api_state(self):
         status, headers, body = self.request("GET", "/api/state")

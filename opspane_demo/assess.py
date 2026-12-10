@@ -52,7 +52,7 @@ def disk_text(pct: float | None, total_gb: float | None = None) -> str:
     if pct < DISK_PAUSE:
         return f"{pct:g}% free{size}, under {DISK_PAUSE:g}%: pause heavy work"
     if pct < DISK_FLOOR:
-        return f"{pct:g}% free{size}, below the {DISK_FLOOR:g}% floor"
+        return f"{pct:g}% free{size}, below the {DISK_FLOOR:g}% warning line"
     return f"{pct:g}% free{size}"
 
 
@@ -80,9 +80,9 @@ def swap_text(gb: float | None) -> str:
     if gb is None:
         return "Not reported"
     if gb > SWAP_STOP_GB:
-        return f"{gb:g} GB, over the {SWAP_STOP_GB:g} GB stop"
+        return f"{gb:g} GB, over the {SWAP_STOP_GB:g} GB critical line"
     if gb >= SWAP_FLAG_GB:
-        return f"{gb:g} GB, over the {SWAP_FLAG_GB:g} GB flag"
+        return f"{gb:g} GB, over the {SWAP_FLAG_GB:g} GB warning line"
     return f"{gb:g} GB"
 
 

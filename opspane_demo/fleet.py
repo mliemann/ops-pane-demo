@@ -122,7 +122,7 @@ def generate(seed: int = DEFAULT_SEED, nodes: int = DEFAULT_NODES, now: datetime
         fleet[6].update(memory_pressure="warning", cpu_pct=71)
 
     pins = [
-        # build host: 13.5% of 1 TB free, below the 15% floor
+        # build host: 13.5% of 1 TB free, below the 15% warning line
         {"disk_free_pct": 13.5},
         # runner: thrashing, 112 GB of swap written today on a 32 GB host, memory pressure critical
         {

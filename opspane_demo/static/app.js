@@ -3,10 +3,22 @@
 "use strict";
 
 const SCREENS = {
-  overview: { title: "Overview", numeral: "I" },
-  nodes: { title: "Nodes", numeral: "II" },
-  jobs: { title: "Jobs", numeral: "III" },
-  prs: { title: "PRs and CI", numeral: "IV" },
+  overview: {
+    title: "Overview", numeral: "I",
+    intro: "Each box counts one kind of problem. Click a box to open the list behind it. Below that, one line per machine, worst first.",
+  },
+  nodes: {
+    title: "Machines", term: "nodes", numeral: "II",
+    intro: "One card per machine, worst first: how much disk space is free, how hard memory is working, and when it last checked in. Hover a label for a short explanation.",
+  },
+  jobs: {
+    title: "Jobs", term: "scheduled tasks", numeral: "III",
+    intro: "Tasks that run on a timer, such as backups. A job is late when it has not run for more than twice its normal gap.",
+  },
+  prs: {
+    title: "Code changes", term: "PRs and CI", numeral: "IV",
+    intro: "Proposed code changes (pull requests, PRs) for each project, the ones waiting on the owner first, and whether the automatic tests (CI) pass on the main version.",
+  },
 };
 const LEVEL_WORD = { ok: "OK", unknown: "Not reported", warning: "Warning", critical: "Critical" };
 const LEVEL_ICON = { ok: "✓", unknown: "?", warning: "!", critical: "✕" };
@@ -27,6 +39,11 @@ function el(tag, attrs, ...children) {
   return node;
 }
 
+// A plain label with the technical term kept beside it in small text.
+function term(plain, technical) {
+  return technical ? [plain, " ", el("span", { class: "term" }, technical)] : [plain];
+}
+
 // A status colour is never the only signal: each badge carries an icon and a word.
 function badge(level) {
   return el("span", { class: `badge ${level}` }, el("span", { "aria-hidden": "true" }, LEVEL_ICON[level] || "?"),
@@ -38,11 +55,11 @@ function subTitle(numeral, text) {
     el("h3", {}, text), el("span", { class: "rule", "aria-hidden": "true" }));
 }
 
-function tile(label, value, screen) {
+function tile(label, value, screen, technical) {
   const stale = value === null;
   const level = stale ? "unknown" : value > 0 ? "warning" : "ok";
   const button = el("button", { type: "button", class: `frame tile ${level === "warning" ? "warning" : ""}` },
-    el("span", { class: "tile-label" }, label),
+    el("span", { class: "tile-label" }, ...term(label, technical)),
     el("p", { class: stale ? "metric small" : "metric" }, stale ? "Stale: not counted" : String(value)),
     badge(level));
   button.addEventListener("click", () => go(screen));
@@ -53,13 +70,13 @@ function renderOverview() {
   const o = data.overview;
   const wrap = el("div", {});
   wrap.append(el("div", { class: "tiles" },
-    tile(`Nodes needing a look, of ${o.nodes_total}`, o.nodes_needing_a_look, "nodes"),
+    tile(`Machines needing a look, of ${o.nodes_total}`, o.nodes_needing_a_look, "nodes"),
     tile("Jobs late or failed", o.jobs_late_or_failed, "jobs"),
-    tile("PRs waiting on the owner", o.prs_needing_owner, "prs"),
-    tile("Repos failing CI on main", o.ci_failing, "prs")));
+    tile("Code changes waiting on the owner", o.prs_needing_owner, "prs", "PRs"),
+    tile("Projects whose automatic tests fail", o.ci_failing, "prs", "repos failing CI on main")));
   const list = el("ul", { class: "plain rows" });
-  for (const n of data.nodes) list.append(el("li", {}, badge(n.level), " ", el("strong", {}, n.name), " — ", n.summary));
-  wrap.append(subTitle("◆", "Every node"), el("div", { class: "frame" }, list));
+  for (const n of data.nodes) list.append(el("li", {}, badge(n.level), " ", el("strong", {}, n.name), ": ", n.summary));
+  wrap.append(subTitle("◆", "Every machine"), el("div", { class: "frame" }, list));
   return wrap;
 }
 
@@ -72,13 +89,14 @@ function renderNodes() {
       el("p", { class: "muted" }, `${n.role} · ${n.address}`),
       n.system ? el("p", { class: "muted" }, n.system) : null,
       el("dl", {},
-        el("dt", {}, "Disk"), el("dd", {}, n.disk),
-        el("dt", {}, "CPU"), el("dd", {}, n.cpu),
-        el("dt", {}, "Memory"), el("dd", {}, `${n.memory} pressure`),
-        el("dt", {}, "Swap today"), el("dd", {}, n.swap),
-        el("dt", {}, "Uptime"), el("dd", {}, n.uptime),
-        el("dt", {}, "Last report"), el("dd", {}, n.last_report),
-        el("dt", {}, "Activity"), el("dd", {}, n.activity)),
+        el("dt", { title: "Share of the disk that is still empty" }, "Disk free"), el("dd", {}, n.disk),
+        el("dt", { title: "How busy the processor (CPU) is" }, ...term("Processor", "CPU")), el("dd", {}, n.cpu),
+        el("dt", { title: "How hard memory is working (memory pressure)" }, "Memory load"), el("dd", {}, n.memory),
+        el("dt", { title: "How much the machine moved out of memory onto its disk today (swap)" },
+          ...term("Spilled to disk", "swap")), el("dd", {}, n.swap),
+        el("dt", { title: "Time since the last restart (uptime)" }, "Running for"), el("dd", {}, n.uptime),
+        el("dt", {}, "Checked in"), el("dd", {}, n.last_report),
+        el("dt", {}, "Doing now"), el("dd", {}, n.activity)),
       n.level === "ok" ? null : el("p", { class: "summary" }, n.summary)));
   }
   return grid;
@@ -88,7 +106,7 @@ function renderJobs() {
   const list = el("ul", { class: "plain rows" });
   for (const j of data.jobs) {
     list.append(el("li", {}, badge(j.level), " ", el("strong", {}, j.name),
-      j.host ? el("span", { class: "muted" }, ` on ${j.host}`) : null, " — ", j.text));
+      j.host ? el("span", { class: "muted" }, ` on ${j.host}`) : null, ": ", j.text));
   }
   return el("div", { class: "frame" }, list);
 }
@@ -104,7 +122,8 @@ function renderPRs() {
     const frameLevel = r.ci_level === "critical" ? "critical" : "";
     wrap.append(el("section", { class: `frame ${frameLevel}` },
       el("div", { class: "card-head" }, el("h3", {}, r.name),
-        el("span", { class: "muted" }, "CI on main: ", badge(r.ci_level), ` (${r.ci_main})`)), rows));
+        el("span", { class: "muted", title: "Automatic tests (CI) on the main version of the code" },
+          "Automatic tests on main: ", badge(r.ci_level), ` (${r.ci_main})`)), rows));
   }
   return wrap;
 }
@@ -117,8 +136,8 @@ function renderIntro() {
 
 function renderBanner() {
   const b = document.getElementById("banner");
-  const parts = [`Demo mode: synthetic data from seed ${data.seed}, generated ${data.generated}.`];
-  if (data.file_stale) parts.push(`Stale: ${data.file_age_min} min old, nothing counted.`);
+  const parts = [`Demo mode: made-up (synthetic) data, generated ${data.generated} from seed ${data.seed}, so it is the same every time.`];
+  if (data.file_stale) parts.push(`Stale: the data is ${data.file_age_min} min old, so nothing is counted.`);
   b.textContent = parts.join(" ");
   b.className = data.file_stale ? "banner warning" : "banner";
 }
@@ -126,7 +145,8 @@ function renderBanner() {
 function show(screen) {
   if (!SCREENS[screen]) screen = "overview";
   current = screen;
-  document.getElementById("screen-title").textContent = SCREENS[screen].title;
+  document.getElementById("screen-title").replaceChildren(...term(SCREENS[screen].title, SCREENS[screen].term));
+  document.getElementById("screen-intro").textContent = SCREENS[screen].intro;
   document.getElementById("screen-numeral").textContent = SCREENS[screen].numeral;
   document.title = `${SCREENS[screen].title} · Ops Pane demo`;
   for (const btn of document.querySelectorAll("[data-screen]")) {

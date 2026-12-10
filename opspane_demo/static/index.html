@@ -30,15 +30,29 @@
   <div class="layout">
     <nav class="sidebar" aria-label="Screens">
       <button type="button" data-screen="overview" aria-keyshortcuts="1"><span class="num" aria-hidden="true">I</span>Overview</button>
-      <button type="button" data-screen="nodes" aria-keyshortcuts="2"><span class="num" aria-hidden="true">II</span>Nodes</button>
-      <button type="button" data-screen="jobs" aria-keyshortcuts="3"><span class="num" aria-hidden="true">III</span>Jobs</button>
-      <button type="button" data-screen="prs" aria-keyshortcuts="4"><span class="num" aria-hidden="true">IV</span>PRs and CI</button>
+      <button type="button" data-screen="nodes" aria-keyshortcuts="2" title="Machines, also called nodes"><span class="num" aria-hidden="true">II</span>Machines</button>
+      <button type="button" data-screen="jobs" aria-keyshortcuts="3" title="Tasks that run on a timer"><span class="num" aria-hidden="true">III</span>Jobs</button>
+      <button type="button" data-screen="prs" aria-keyshortcuts="4" title="Pull requests (PRs) and automatic tests (CI)"><span class="num" aria-hidden="true">IV</span>Code changes</button>
       <p class="hint">Keys 1 to 4 switch screens, R refreshes.</p>
     </nav>
     <main>
       <section class="hero" aria-labelledby="intro-title">
         <h2 id="intro-title" class="kicker">Fleet status &middot; synthetic data</h2>
-        <p class="lead" id="intro-lead">A read-only status board for <span data-fill="nodes">8</span> synthetic machines that answers 'is anything wrong?' first. Missing data is shown as a warning, never as healthy.</p>
+        <p class="lead" id="intro-lead">A status board for <span data-fill="nodes">8</span> made-up machines that answers one question first: is anything wrong right now? Missing or old data is never shown as healthy.</p>
+        <div class="explain">
+          <div>
+            <h3>What you're looking at</h3>
+            <p>A read-only dashboard for a small group of computers, the timed jobs they run, and the code changes waiting to go out. The data is generated (synthetic). It shows the method, not real company or customer figures.</p>
+          </div>
+          <div>
+            <h3>Why it matters</h3>
+            <p>Small teams often learn that something broke only when a person notices. A board that shows green when a machine has gone quiet hides the problem instead of showing it.</p>
+          </div>
+          <div>
+            <h3>What it solves</h3>
+            <p>One screen says what needs a look and why: a disk running out of space, a job that stopped running, a change waiting on its owner. Each count opens the list behind it, so every number can be checked.</p>
+          </div>
+        </div>
       </section>
       <div id="banner" class="banner" role="status"></div>
       <div class="section-title">
@@ -46,7 +60,33 @@
         <h2 id="screen-title">Overview</h2>
         <span class="rule" aria-hidden="true"></span>
       </div>
+      <p class="screen-intro" id="screen-intro"></p>
       <section id="screen" aria-labelledby="screen-title"></section>
+      <section class="glossary" aria-labelledby="glossary-title">
+        <div class="section-title">
+          <span class="numeral" aria-hidden="true">&#9670;</span>
+          <h2 id="glossary-title">What the numbers mean</h2>
+          <span class="rule" aria-hidden="true"></span>
+        </div>
+        <dl class="frame">
+          <dt>Needs a look</dt>
+          <dd>Anything that is not fully healthy: a warning, a critical problem, or a reading that is missing.</dd>
+          <dt>Disk free</dt>
+          <dd>Under 15% free is a warning. Under 10% is critical: pause heavy work.</dd>
+          <dt>Spilled to disk <span class="term">swap</span></dt>
+          <dd>How much the machine moved out of memory onto its disk today because memory ran short. 50 GB or more is a warning, over 100 GB is critical.</dd>
+          <dt>Memory load <span class="term">memory pressure</span></dt>
+          <dd>How hard memory is working, as the machine reports it: normal, warning or critical.</dd>
+          <dt>Checked in</dt>
+          <dd>A machine with no report for more than 30 minutes is stale, which counts as a warning. If all the data is more than 2 hours old, the overview shows "Stale: not counted" instead of numbers.</dd>
+          <dt>Late job</dt>
+          <dd>A job that has not run for more than twice its normal gap. An hourly job is late after 2 hours.</dd>
+          <dt>Expiring credential</dt>
+          <dd>A certificate or login a job looks after expires in less than 14 days.</dd>
+          <dt>Not reported</dt>
+          <dd>The reading is missing. It is shown in grey with a question mark, never as OK.</dd>
+        </dl>
+      </section>
     </main>
   </div>
 </body>

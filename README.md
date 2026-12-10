@@ -2,19 +2,30 @@
 
 [![checks](https://github.com/mliemann/ops-pane-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/mliemann/ops-pane-demo/actions/workflows/ci.yml)
 
-A read-only fleet dashboard running in **demo mode on synthetic hosts**. It answers one question first, *is
-anything wrong?*, and then shows the why: each node's disk, swap and memory against plain limits, scheduled jobs that
-are late or failing, and pull requests waiting on the owner.
+A status board for a small group of computers that answers one question first: is anything wrong right now?
+It runs on made-up (synthetic) data. It shows the method, not real company or customer figures.
 
-Everything you see is generated from a fixed seed. There are no real hosts, addresses, people or metrics in this
+**What you're looking at.** A read-only dashboard for 8 made-up machines, the timed jobs they run, and the code
+changes waiting to go out. Each machine shows its free disk space, its memory load and when it last checked in.
+
+**Why it matters.** Small teams often learn that something broke only when a person notices. A board that shows
+green when a machine has gone quiet hides the problem instead of showing it.
+
+**What it solves.** One screen says what needs a look and why, and each count opens the list behind it. Missing or
+old data is never shown as healthy.
+
+**Key result.** In the demo fleet, the overview flags 4 of 8 machines, 2 late or failed jobs, 1 code change waiting
+on its owner and 1 project whose automatic tests fail, and each of those counts matches the screen it opens.
+
+Everything comes from a generator and a fixed seed. There are no real hosts, addresses, people or metrics in this
 repo, and no data file: the generator is the data.
 
 ![Overview, light](docs/screenshots/overview-light.png)
 
-| Nodes | Jobs | PRs and CI |
+| Machines | Jobs | Code changes |
 | --- | --- | --- |
-| ![Nodes](docs/screenshots/nodes-light.png) | ![Jobs](docs/screenshots/jobs-light.png) | ![PRs and CI](docs/screenshots/prs-light.png) |
-| ![Nodes, dark](docs/screenshots/nodes-dark.png) | ![Jobs, dark](docs/screenshots/jobs-dark.png) | ![PRs and CI, dark](docs/screenshots/prs-dark.png) |
+| ![Machines](docs/screenshots/nodes-light.png) | ![Jobs](docs/screenshots/jobs-light.png) | ![Code changes](docs/screenshots/prs-light.png) |
+| ![Machines, dark](docs/screenshots/nodes-dark.png) | ![Jobs, dark](docs/screenshots/jobs-dark.png) | ![Code changes, dark](docs/screenshots/prs-dark.png) |
 
 **Live demo:** https://mliemann.github.io/ops-pane-demo/ (goes live once the release copy is public and GitHub Pages
 is turned on). It is the same page with one seeded fleet baked in: no server and no network requests.
@@ -29,12 +40,12 @@ reported" instead of showing green, and every number on the summary must match t
 
 | Screen | Shows |
 | --- | --- |
-| Overview | One line per count (nodes needing a look, jobs late or failed, PRs waiting on the owner, CI failing on main), each opening its screen, then one line per node. |
-| Nodes | A card per node: disk free, swap written today, memory pressure, last report, current session. Worst first. |
+| Overview | One line per count (machines needing a look, jobs late or failed, PRs waiting on the owner, CI failing on main), each opening its screen, then one line per node. |
+| Machines (nodes) | A card per machine: disk free, swap written today (memory spilled to disk), memory pressure, last report, current session. Worst first. |
 | Jobs | Each job's state: failed, late (past twice its interval), credential expiring within 14 days, or on time. |
-| PRs and CI | Open PRs per repo, owner-blocking ones first, and the latest CI result on main. |
+| Code changes (PRs and CI) | Open pull requests per repo, owner-blocking ones first, and the latest CI result on main. |
 
-The limits (in [`opspane_demo/assess.py`](opspane_demo/assess.py)):
+The limits, which the page also explains under "What the numbers mean" (in [`opspane_demo/assess.py`](opspane_demo/assess.py)):
 
 - Disk: under 15% free is a warning, under 10% is critical ("pause heavy work").
 - Swap written today: 50 GB or more is a warning, over 100 GB is critical.
@@ -54,6 +65,8 @@ dark follows the system and can be switched in the header. Higher contrast and r
 cards solid.
 
 ## Run it
+
+To try it on your own computer. You need only Python.
 
 Needs Python 3.10 or newer and nothing else.
 
@@ -89,6 +102,8 @@ Content-Security-Policy. The page renders every value as text, never as HTML.
 
 ## Checks
 
+How the project checks itself before any change is accepted.
+
 The automated checks come first; a change is ready only when all three pass.
 
 | Check | Command | Runs |
@@ -105,6 +120,8 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs all three on Li
 Python 3.10 and 3.13, with a read-only token and no secrets. On Windows use `py` in place of `python` if `python` is not on your PATH.
 
 ### The privacy scan and hooks
+
+A guard that stops personal data or secrets from being saved into the project.
 
 [`tools/privacy_scan.py`](tools/privacy_scan.py) refuses tokens and keys, private keys, emails outside example
 domains, phone numbers, home-folder paths (macOS, Linux and Windows forms) and IPv4 addresses outside the
@@ -133,6 +150,8 @@ caught, masked, and that the public test values pass, including a push of a comm
 
 ## Releasing
 
+How the public copy is kept separate from the working copy.
+
 Work happens in a private working repo; a release copy only ever receives fast-forwards of its `main`,
 after a full-history privacy scan and an identity check. See [docs/releasing.md](docs/releasing.md) and
 `tools/publish_release.py` (dry run by default, never force-pushes).
@@ -148,6 +167,8 @@ after a full-history privacy scan and an identity check. See [docs/releasing.md]
   at commit and again at push.
 
 ## Layout
+
+Where each part of the code lives.
 
 ```
 opspane_demo/   fleet.py (generator), assess.py (limits), server.py (read-only HTTP), static/ (page)

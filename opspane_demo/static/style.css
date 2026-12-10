@@ -114,6 +114,23 @@ main { padding: 1.25rem clamp(1rem, 3vw, 2rem) 2rem; min-width: 0; }
   font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
 }
 .lead { margin: 0; color: var(--text-secondary); font-size: 1.1rem; line-height: 1.5; }
+.explain { display: grid; gap: 0.5rem 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); margin-top: 1rem; }
+.explain h3 {
+  margin: 0 0 0.25rem; font-size: 0.85rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent);
+}
+.explain p { margin: 0; font-size: 0.92rem; color: var(--text-secondary); }
+.hero:has(.explain) { max-width: 60rem; }
+
+/* ---------- Plain words first, the technical term beside them in small text ---------- */
+.term {
+  font-family: var(--font-body); font-size: 0.75em; font-weight: 400; letter-spacing: 0.02em; text-transform: none;
+  color: var(--text-secondary); white-space: nowrap;
+}
+.screen-intro { margin: -0.5rem 0 1rem; max-width: 46rem; color: var(--text-secondary); font-size: 0.95rem; }
+.glossary { margin-top: 2rem; max-width: 60rem; }
+.glossary dl { gap: 0.45rem 1.25rem; }
+.glossary dt { font-weight: 600; color: var(--text); }
+.glossary dd { color: var(--text-secondary); }
 
 /* ---------- Banner ---------- */
 .banner {
@@ -192,6 +209,8 @@ dd { margin: 0; }
   .layout { grid-template-columns: 1fr; }
   .sidebar { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: var(--w) solid var(--separator); }
   .hint { display: none; }
+  .glossary dl { grid-template-columns: 1fr; }
+  .glossary dd { margin-bottom: 0.4rem; }
 }
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
   :root { --glass: var(--surface); }
